@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "443467411326",
+    "project_id": "shecom-b5c9b",
+    "storage_bucket": "shecom-b5c9b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:443467411326:android:f0827b99905ab7d9460d2f",
+        "android_client_info": {
+          "package_name": "she.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCorD7ZcpH9uTBUQGGFlG_p6NbEH2qVnZk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

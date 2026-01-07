@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+import 'dart:async';
+
+class SafetyZonesMap extends StatefulWidget {
+  const SafetyZonesMap({super.key});
+
+  @override
+  State<SafetyZonesMap> createState() => _SafetyZonesMapState();
+}
+
+class _SafetyZonesMapState extends State<SafetyZonesMap> {
+  final Completer<GoogleMapController> _controller = Completer();
+  Position? _currentPosition;
+  final Set<Marker> _markers = {};
+
+  static const CameraPosition _defaultLocation = CameraPosition(
+    target: LatLng(19.0760, 72.8777), // Mumbai
+    zoom: 14.0,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: Colors.white,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: GoogleMap(
+          mapType: MapType.normal,
+          initialCameraPosition: _defaultLocation,
+          markers: _markers,
+          myLocationEnabled: true,
+          myLocationButtonEnabled: true,
+          zoomControlsEnabled: true,
+          onMapCreated: (GoogleMapController controller) {
+            _controller.complete(controller);
+            _addMarkers();
+            _getCurrentLocation();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _getCurrentLocation() async {
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Location services are disabled')),
+          );
+        }
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Location permission denied')),
+            );
+          }
+          return;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Location permissions permanently denied'),
+            ),
+          );
+        }
+        return;
+      }
+
+      final position = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
+
+      setState(() {
+        _currentPosition = position;
+        _markers.add(
+          Marker(
+            markerId: const MarkerId('current_location'),
+            position: LatLng(position.latitude, position.longitude),
+            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
+            infoWindow: const InfoWindow(title: 'Your Location'),
+          ),
+        );
+      });
+
+      final GoogleMapController controller = await _controller.future;
+      await controller.animateCamera(
+        CameraUpdate.newLatLng(
+          LatLng(position.latitude, position.longitude),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error getting location: $e')),
+        );
+      }
+    }
+  }
+
+  void _addMarkers() {
+    setState(() {
+      _markers.addAll({
+        Marker(
+          markerId: const MarkerId('safe_zone_1'),
+          position: const LatLng(19.0760, 72.8777),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+          infoWindow: const InfoWindow(title: 'Safe Zone - Police Station'),
+        ),
+        Marker(
+          markerId: const MarkerId('unsafe_zone_1'),
+          position: const LatLng(19.0740, 72.8757),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+          infoWindow: const InfoWindow(title: 'Unsafe Zone - Reported Incidents'),
+        ),
+        Marker(
+          markerId: const MarkerId('unsure_zone_1'),
+          position: const LatLng(19.0720, 72.8747),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+          infoWindow: const InfoWindow(title: 'Unsure Zone - Limited Data'),
+        ),
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.future.then((controller) => controller.dispose());
+    super.dispose();
+  }
+}
